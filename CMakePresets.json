@@ -1,0 +1,36 @@
+{
+    "version": 2,
+    "cmakeMinimumRequired": {
+        "major": 3,
+        "minor": 10,
+        "patch": 0
+    },
+    "configurePresets": [
+        {
+            "name": "ninja-mc",
+            "displayName": "Ninja Multi-Config",
+            "description": "Build using Ninja Multi-Config",
+            "generator": "Ninja Multi-Config",
+            "binaryDir": "${sourceDir}/build",
+            "cacheVariables": {
+                "CMAKE_CONFIGURATION_TYPES": "Debug;Release"
+            }
+        }
+    ],
+    "buildPresets": [
+        {
+            "name": "debug",
+            "displayName": "Debug",
+            "configurePreset": "ninja-mc",
+            "configuration": "Debug",
+            "jobs": 0
+        },
+        {
+            "name": "release",
+            "displayName": "Release",
+            "configurePreset": "ninja-mc",
+            "configuration": "Release",
+            "jobs": 0
+        }
+    ]
+}
