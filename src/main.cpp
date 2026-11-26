@@ -70,6 +70,18 @@ int main(const int argc, char* argv[])
             continue;
         }
 
+        if (std::strcmp(tokens[0], "false") == 0)
+        {
+            lastStatus = EXIT_FAILURE;
+            continue;
+        }
+
+        if (std::strcmp(tokens[0], "true") == 0)
+        {
+            lastStatus = EXIT_SUCCESS;
+            continue;
+        }
+
         const pid_t pid{fork()};
 
         if (pid == -1)

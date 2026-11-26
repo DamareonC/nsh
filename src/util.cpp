@@ -21,7 +21,7 @@ void split(const std::string& str, std::vector<char*>& tokens)
         }
 
         const size_t length{end - start};
-        
+
         tokens.emplace_back(new char[length + 1]{});
         str.copy(tokens.back(), length, start);
 
