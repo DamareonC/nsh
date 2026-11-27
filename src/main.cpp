@@ -8,7 +8,7 @@
 #define INITIAL_TOKENS_CAPACITY 10
 #define EXIT_SHELL_MISUSE 2
 
-int main(const int argc, char* argv[])
+int main(const int argc, char* const argv[])
 {
     int lastStatus{EXIT_SUCCESS};
 
@@ -33,6 +33,7 @@ int main(const int argc, char* argv[])
         {
             if (tokens.size() == 1)
             {
+                freeTokens(tokens);
                 return lastStatus;
             }
 
@@ -44,6 +45,7 @@ int main(const int argc, char* argv[])
 
                 if (errorCode == std::errc())
                 {
+                    freeTokens(tokens);
                     return status;
                 }
                 else if (errorCode == std::errc::invalid_argument)
@@ -72,12 +74,16 @@ int main(const int argc, char* argv[])
 
         if (std::strcmp(tokens[0], "false") == 0)
         {
+            freeTokens(tokens);
+
             lastStatus = EXIT_FAILURE;
             continue;
         }
 
         if (std::strcmp(tokens[0], "true") == 0)
         {
+            freeTokens(tokens);
+
             lastStatus = EXIT_SUCCESS;
             continue;
         }
