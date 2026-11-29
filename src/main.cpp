@@ -1,12 +1,14 @@
 #include "util.hpp"
 
 #include <cstring>
+#include <filesystem>
 #include <format>
 #include <iostream>
+#include <pwd.h>
 #include <sys/wait.h>
 
-#define INITIAL_TOKENS_CAPACITY 10
-#define EXIT_SHELL_MISUSE 2
+constexpr int INITIAL_TOKENS_CAPACITY{10};
+constexpr int EXIT_SHELL_MISUSE{2};
 
 int main(const int argc, char* const argv[])
 {
@@ -28,6 +30,68 @@ int main(const int argc, char* const argv[])
 
         tokens.reserve(INITIAL_TOKENS_CAPACITY);
         split(input, tokens);
+
+        if (std::strcmp(tokens[0], "cd") == 0)
+        {
+            if (tokens.size() == 1)
+            {
+                errno = 0;
+
+                const uid_t uid{getuid()};
+                const passwd* const passwd{getpwuid(uid)};
+
+                if (!passwd)
+                {
+                    if (errno != 0)
+                    {
+                        std::cerr << std::format("cd: error reading pwuid for uid {}: {}\n", uid, std::strerror(errno));
+                    }
+                    else
+                    {
+                        std::cerr << std::format("cd: found no matching pwuid for uid {}\n", uid);
+                    }
+
+                    freeTokens(tokens);
+
+                    lastStatus = EXIT_FAILURE;
+                    continue;
+                }
+                else
+                {
+                    const std::filesystem::path homeDir{passwd->pw_dir};
+                    std::error_code errorCode;
+
+                    std::filesystem::current_path(homeDir, errorCode);
+
+                    if (errorCode.value())
+                    {
+                        std::cerr << std::format("cd: error changing directory to {}: {}\n", passwd->pw_dir, errorCode.message());
+                    }
+
+                    freeTokens(tokens);
+
+                    lastStatus = errorCode ? EXIT_FAILURE : EXIT_SUCCESS;
+                    continue;
+                }
+            }
+            else if (tokens.size() == 2)
+            {
+                const std::filesystem::path cwd{tokens[1]};
+                std::error_code errorCode;
+
+                std::filesystem::current_path(cwd, errorCode);
+
+                if (errorCode.value())
+                {
+                    std::cerr << std::format("cd: error changing directory to {}: {}\n", tokens[1], errorCode.message());
+                }
+
+                freeTokens(tokens);
+
+                lastStatus = errorCode ? EXIT_FAILURE : EXIT_SUCCESS;
+                continue;
+            }
+        }
 
         if (std::strcmp(tokens[0], "exit") == 0)
         {
@@ -80,6 +144,26 @@ int main(const int argc, char* const argv[])
             continue;
         }
 
+        if (std::strcmp(tokens[0], "pwd") == 0)
+        {
+            std::error_code errorCode;
+            const std::filesystem::path pwd{std::filesystem::current_path(errorCode)};
+
+            if (errorCode.value())
+            {
+                std::cerr << std::format("pwd: error reading current working directory: {}\n", errorCode.message());
+            }
+            else
+            {
+                std::cout << pwd.c_str() << "\n";
+            }
+
+            freeTokens(tokens);
+
+            lastStatus = errorCode ? EXIT_FAILURE : EXIT_SUCCESS;
+            continue;
+        }
+
         if (std::strcmp(tokens[0], "true") == 0)
         {
             freeTokens(tokens);
@@ -98,7 +182,7 @@ int main(const int argc, char* const argv[])
         {
             const int status{execvp(tokens[0], tokens.data())};
 
-            std::fprintf(stderr, "Error running program %s: %s\n", tokens[0], std::strerror(errno));
+            std::cerr << std::format("Error running program {}: {}\n", tokens[0], strerror(errno));
             _exit(EXIT_FAILURE);
         }
         else
