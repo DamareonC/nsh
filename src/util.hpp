@@ -2,14 +2,14 @@
 #include <vector>
 
 /**
- * @brief Splits a space-separated string into mutliple tokens.
+ * @brief Splits the space-separated input into mutliple tokens.
  *
- * Does nothing if str is empty.
+ * Does nothing if input is empty.
  *
- * @param str The string to split.
+ * @param input The string to split.
  * @param tokens The vector to put the tokens into. Should be empty.
  */
-void split(const std::string& str, std::vector<char*>& tokens);
+void splitInput(const std::string& input, std::vector<char*>& tokens);
 
 /**
  * @brief Removes the leading and trailing whitespace of a string.
@@ -26,3 +26,12 @@ void trim(std::string& str);
  * @param tokens The vector to free the char* elements of.
  */
 void freeTokens(const std::vector<char*>& tokens);
+
+/**
+ * @brief Splits combined flags into separate flags.
+ *
+ * For example, if -LP is passed in, this function splits it into -L -P.
+ *
+ * @param tokens The vector of tokens with flags to split.
+*/
+void splitFlags(std::vector<char*>& tokens);

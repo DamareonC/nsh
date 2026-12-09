@@ -4,8 +4,11 @@
 #include <filesystem>
 #include <format>
 #include <iostream>
+
 #include <pwd.h>
 #include <sys/wait.h>
+
+namespace fs = std::filesystem;
 
 constexpr int INITIAL_TOKENS_CAPACITY{10};
 constexpr int EXIT_SHELL_MISUSE{2};
@@ -29,7 +32,8 @@ int main(const int argc, char* const argv[])
         }
 
         tokens.reserve(INITIAL_TOKENS_CAPACITY);
-        split(input, tokens);
+        splitInput(input, tokens);
+        splitFlags(tokens);
 
         if (std::strcmp(tokens[0], "cd") == 0)
         {
@@ -58,10 +62,10 @@ int main(const int argc, char* const argv[])
                 }
                 else
                 {
-                    const std::filesystem::path homeDir{passwd->pw_dir};
-                    std::error_code errorCode;
+                    const fs::path homeDir{passwd->pw_dir};
+                    std::error_code errorCode{};
 
-                    std::filesystem::current_path(homeDir, errorCode);
+                    fs::current_path(homeDir, errorCode);
 
                     if (errorCode.value())
                     {
@@ -76,10 +80,10 @@ int main(const int argc, char* const argv[])
             }
             else if (tokens.size() == 2)
             {
-                const std::filesystem::path cwd{tokens[1]};
-                std::error_code errorCode;
+                const fs::path cwd{tokens[1]};
+                std::error_code errorCode{};
 
-                std::filesystem::current_path(cwd, errorCode);
+                fs::current_path(cwd, errorCode);
 
                 if (errorCode.value())
                 {
@@ -103,7 +107,7 @@ int main(const int argc, char* const argv[])
 
             if (tokens.size() == 2)
             {
-                int status;
+                int status{};
                 const std::string_view arg{tokens[1]};
                 const auto [ptr, errorCode]{std::from_chars(arg.data(), arg.data() + arg.size(), status)};
 
@@ -146,16 +150,15 @@ int main(const int argc, char* const argv[])
 
         if (std::strcmp(tokens[0], "pwd") == 0)
         {
-            std::error_code errorCode;
-            const std::filesystem::path pwd{std::filesystem::current_path(errorCode)};
+            std::error_code errorCode{};
 
-            if (errorCode.value())
+            if (const fs::path pwd{fs::current_path(errorCode)}; errorCode.value())
             {
                 std::cerr << std::format("pwd: error reading current working directory: {}\n", errorCode.message());
             }
             else
             {
-                std::cout << pwd.c_str() << "\n";
+                std::cout << pwd.c_str() << "\n"; // Using c_str() since the implicit string conversion includes quotes
             }
 
             freeTokens(tokens);
@@ -180,17 +183,15 @@ int main(const int argc, char* const argv[])
         }
         else if (pid == 0)
         {
-            const int status{execvp(tokens[0], tokens.data())};
-
-            std::cerr << std::format("Error running program {}: {}\n", tokens[0], strerror(errno));
+            execvp(tokens[0], tokens.data());
+            std::cerr << std::format("Error running program {}: {}\n", tokens[0], std::strerror(errno));
             _exit(EXIT_FAILURE);
         }
         else
         {
-            int status;
-            const pid_t cpid{waitpid(pid, &status, 0)};
+            int status{};
 
-            if (cpid == -1)
+            if (const pid_t cpid{waitpid(pid, &status, 0)}; cpid == -1)
             {
                 std::perror("Error waiting for child process");
             }

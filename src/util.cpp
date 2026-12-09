@@ -1,29 +1,32 @@
 #include "util.hpp"
+#include <cstring>
 
-void split(const std::string& str, std::vector<char*>& tokens)
+constexpr int FLAG_MIN_LENGTH{2};
+
+void splitInput(const std::string& input, std::vector<char*>& tokens)
 {
     size_t start{};
 
-    while (start < str.size())
+    while (start < input.size())
     {
-        start = str.find_first_not_of(' ', start);
+        start = input.find_first_not_of(' ', start);
 
         if (start == std::string::npos)
         {
             break;
         }
 
-        size_t end{str.find_first_of(' ', start)};
+        size_t end{input.find_first_of(' ', start)};
 
         if (end == std::string::npos)
         {
-            end = str.size();
+            end = input.size();
         }
 
         const size_t length{end - start};
 
         tokens.emplace_back(new char[length + 1]{});
-        str.copy(tokens.back(), length, start);
+        input.copy(tokens.back(), length, start);
 
         start = end;
     }
@@ -42,5 +45,27 @@ void freeTokens(const std::vector<char*>& tokens)
     for (const char* const token : tokens)
     {
         delete[] token;
+    }
+}
+
+void splitFlags(std::vector<char*>& tokens)
+{
+    for (int i = 1; i < tokens.size(); i++) // i = 0 would be the command to run
+    {
+        const std::string token{tokens[i]};
+
+        if (std::strlen(tokens[i]) > FLAG_MIN_LENGTH && token[0] == '-' && token[1] != '-')
+        {
+            delete[] tokens[i];
+            tokens.erase(tokens.cbegin() + i);
+
+            for (size_t flag = token.size(); flag > 1; flag--) // flag > 1 since 0 would be the - character
+            {
+                tokens.insert(tokens.cbegin() + i, new char[FLAG_MIN_LENGTH + 1]{});
+
+                tokens[i][0] = '-';
+                tokens[i][1] = token[flag - 1];
+            }
+        }
     }
 }
