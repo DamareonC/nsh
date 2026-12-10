@@ -9,7 +9,7 @@
  * @param input The string to split.
  * @param tokens The vector to put the tokens into. Should be empty.
  */
-void splitInput(const std::string& input, std::vector<char*>& tokens);
+void splitInput(std::string_view input, std::vector<char*>& tokens);
 
 /**
  * @brief Removes the leading and trailing whitespace of a string.
@@ -33,5 +33,5 @@ void freeTokens(const std::vector<char*>& tokens);
  * For example, if -LP is passed in, this function splits it into -L -P.
  *
  * @param tokens The vector of tokens with flags to split.
-*/
+ */
 void splitFlags(std::vector<char*>& tokens);

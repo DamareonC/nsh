@@ -48,11 +48,11 @@ int main(const int argc, char* const argv[])
                 {
                     if (errno != 0)
                     {
-                        std::cerr << std::format("cd: error reading pwuid for uid {}: {}\n", uid, std::strerror(errno));
+                        std::cerr << std::format("nsh: cd: error reading pwuid for uid {}: {}\n", uid, std::strerror(errno));
                     }
                     else
                     {
-                        std::cerr << std::format("cd: found no matching pwuid for uid {}\n", uid);
+                        std::cerr << std::format("nsh: cd: found no matching pwuid for uid {}\n", uid);
                     }
 
                     freeTokens(tokens);
@@ -67,9 +67,9 @@ int main(const int argc, char* const argv[])
 
                     fs::current_path(homeDir, errorCode);
 
-                    if (errorCode.value())
+                    if (errorCode)
                     {
-                        std::cerr << std::format("cd: error changing directory to {}: {}\n", passwd->pw_dir, errorCode.message());
+                        std::cerr << std::format("nsh: cd: error changing directory to {}: {}\n", passwd->pw_dir, errorCode.message());
                     }
 
                     freeTokens(tokens);
@@ -85,9 +85,9 @@ int main(const int argc, char* const argv[])
 
                 fs::current_path(cwd, errorCode);
 
-                if (errorCode.value())
+                if (errorCode)
                 {
-                    std::cerr << std::format("cd: error changing directory to {}: {}\n", tokens[1], errorCode.message());
+                    std::cerr << std::format("nsh: cd: error changing directory to {}: {}\n", tokens[1], errorCode.message());
                 }
 
                 freeTokens(tokens);
@@ -118,20 +118,20 @@ int main(const int argc, char* const argv[])
                 }
                 else if (errorCode == std::errc::invalid_argument)
                 {
-                    std::cerr << std::format("exit: '{}' is not a valid integer\n", tokens[1]);
+                    std::cerr << std::format("nsh: exit: '{}' is not a valid integer\n", tokens[1]);
                 }
                 else if (errorCode == std::errc::result_out_of_range)
                 {
-                    std::cerr << std::format("exit: '{}' is out of range\n", tokens[1]);
+                    std::cerr << std::format("nsh: exit: '{}' is out of range\n", tokens[1]);
                 }
                 else
                 {
-                    std::cerr << "exit: an error has occured\n";
+                    std::cerr << "nsh: exit: an error has occured\n";
                 }
             }
             else
             {
-                std::cerr << "exit: too many arguments\n";
+                std::cerr << "nsh: exit: too many arguments\n";
             }
 
             freeTokens(tokens);
@@ -150,15 +150,64 @@ int main(const int argc, char* const argv[])
 
         if (std::strcmp(tokens[0], "pwd") == 0)
         {
+            bool resolveSymlink{false};
+            lastStatus = EXIT_SUCCESS;
+
+            for (int i = 1; i < tokens.size(); i++)
+            {
+                if (std::strcmp(tokens[i], "-L") == 0)
+                {
+                    resolveSymlink = false;
+                }
+                else if (std::strcmp(tokens[i], "-P") == 0)
+                {
+                    resolveSymlink = true;
+                }
+                else
+                {
+                    std::cerr << std::format("nsh: pwd: '{}' is not a valid flag\n", tokens[i]);
+                    freeTokens(tokens);
+
+                    lastStatus = EXIT_SHELL_MISUSE;
+                    break;
+                }
+            }
+
+            if (lastStatus == EXIT_SHELL_MISUSE) continue;
+
             std::error_code errorCode{};
 
-            if (const fs::path pwd{fs::current_path(errorCode)}; errorCode.value())
+            if (const fs::path currentPath{fs::current_path(errorCode)}; errorCode)
             {
-                std::cerr << std::format("pwd: error reading current working directory: {}\n", errorCode.message());
+                std::cerr << std::format("nsh: pwd: error reading current working directory: {}\n", errorCode.message());
             }
             else
             {
-                std::cout << pwd.c_str() << "\n"; // Using c_str() since the implicit string conversion includes quotes
+                if (const char* const pwdEV{std::getenv("PWD")}; !pwdEV)
+                {
+                    setenv("PWD", currentPath.c_str(), 1);
+                }
+                else
+                {
+                    if (fs::is_symlink(pwdEV, errorCode))
+                    {
+                        std::cout << (resolveSymlink ? currentPath.c_str() : pwdEV) << "\n"; // Using c_str() since the implicit string conversion includes quotes
+                        freeTokens(tokens);
+
+                        lastStatus = EXIT_SUCCESS;
+                        continue;
+                    }
+                    else if (errorCode)
+                    {
+                        std::cerr << std::format("nsh: pwd: error reading current working directory: {}\n", errorCode.message());
+                        freeTokens(tokens);
+
+                        lastStatus = EXIT_FAILURE;
+                        continue;
+                    }
+                }
+
+                std::cout << currentPath.c_str() << "\n"; // Using c_str() since the implicit string conversion includes quotes
             }
 
             freeTokens(tokens);
@@ -179,12 +228,12 @@ int main(const int argc, char* const argv[])
 
         if (pid == -1)
         {
-            std::perror("Error creating new process");
+            std::perror("nsh: error creating new process");
         }
         else if (pid == 0)
         {
             execvp(tokens[0], tokens.data());
-            std::cerr << std::format("Error running program {}: {}\n", tokens[0], std::strerror(errno));
+            std::cerr << std::format("nsh: error running program {}: {}\n", tokens[0], std::strerror(errno));
             _exit(EXIT_FAILURE);
         }
         else
@@ -193,7 +242,7 @@ int main(const int argc, char* const argv[])
 
             if (const pid_t cpid{waitpid(pid, &status, 0)}; cpid == -1)
             {
-                std::perror("Error waiting for child process");
+                std::perror("nsh: error waiting for child process");
             }
 
             if (WIFEXITED(status))

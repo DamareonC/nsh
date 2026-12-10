@@ -3,7 +3,7 @@
 
 constexpr int FLAG_MIN_LENGTH{2};
 
-void splitInput(const std::string& input, std::vector<char*>& tokens)
+void splitInput(const std::string_view input, std::vector<char*>& tokens)
 {
     size_t start{};
 
@@ -50,7 +50,7 @@ void freeTokens(const std::vector<char*>& tokens)
 
 void splitFlags(std::vector<char*>& tokens)
 {
-    for (int i = 1; i < tokens.size(); i++) // i = 0 would be the command to run
+    for (int i{1}; i < tokens.size(); i++) // i = 0 would be the command to run
     {
         const std::string token{tokens[i]};
 
@@ -59,7 +59,7 @@ void splitFlags(std::vector<char*>& tokens)
             delete[] tokens[i];
             tokens.erase(tokens.cbegin() + i);
 
-            for (size_t flag = token.size(); flag > 1; flag--) // flag > 1 since 0 would be the - character
+            for (size_t flag{token.size()}; flag > 1; flag--) // flag > 1 since 0 would be the - character
             {
                 tokens.insert(tokens.cbegin() + i, new char[FLAG_MIN_LENGTH + 1]{});
 
