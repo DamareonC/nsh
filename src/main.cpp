@@ -44,7 +44,7 @@ int main(const int argc, char* const argv[])
                 const uid_t uid{getuid()};
                 const passwd* const passwd{getpwuid(uid)};
 
-                if (!passwd)
+                if (passwd == nullptr)
                 {
                     if (errno != 0)
                     {
@@ -67,7 +67,7 @@ int main(const int argc, char* const argv[])
 
                     fs::current_path(homeDir, errorCode);
 
-                    if (errorCode)
+                    if (errorCode.value() != 0)
                     {
                         std::cerr << std::format("nsh: cd: error changing directory to {}: {}\n", passwd->pw_dir, errorCode.message());
                     }
@@ -85,7 +85,7 @@ int main(const int argc, char* const argv[])
 
                 fs::current_path(cwd, errorCode);
 
-                if (errorCode)
+                if (errorCode.value() != 0)
                 {
                     std::cerr << std::format("nsh: cd: error changing directory to {}: {}\n", tokens[1], errorCode.message());
                 }
@@ -176,14 +176,17 @@ int main(const int argc, char* const argv[])
             if (lastStatus == EXIT_SHELL_MISUSE) continue;
 
             std::error_code errorCode{};
+            const fs::path currentPath{fs::current_path(errorCode)};
 
-            if (const fs::path currentPath{fs::current_path(errorCode)}; errorCode)
+            if (errorCode.value() != 0)
             {
                 std::cerr << std::format("nsh: pwd: error reading current working directory: {}\n", errorCode.message());
             }
             else
             {
-                if (const char* const pwdEV{std::getenv("PWD")}; !pwdEV)
+                const char* const pwdEV{std::getenv("PWD")};
+
+                if (pwdEV == nullptr || pwdEV[0] == '\0')
                 {
                     setenv("PWD", currentPath.c_str(), 1);
                 }
@@ -197,7 +200,7 @@ int main(const int argc, char* const argv[])
                         lastStatus = EXIT_SUCCESS;
                         continue;
                     }
-                    else if (errorCode)
+                    else if (errorCode.value() != 0)
                     {
                         std::cerr << std::format("nsh: pwd: error reading current working directory: {}\n", errorCode.message());
                         freeTokens(tokens);
@@ -239,8 +242,9 @@ int main(const int argc, char* const argv[])
         else
         {
             int status{};
+            const pid_t cpid{waitpid(pid, &status, 0)};
 
-            if (const pid_t cpid{waitpid(pid, &status, 0)}; cpid == -1)
+            if (cpid == -1)
             {
                 std::perror("nsh: error waiting for child process");
             }
