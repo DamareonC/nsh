@@ -39,37 +39,60 @@ int main(const int argc, char* const argv[])
         {
             if (tokens.size() == 1)
             {
-                errno = 0;
+                const char* const homeEV{std::getenv("HOME")};
 
-                const uid_t uid{getuid()};
-                const passwd* const passwd{getpwuid(uid)};
-
-                if (passwd == nullptr)
+                if (homeEV == nullptr || homeEV[0] == '\0')
                 {
-                    if (errno != 0)
+                    errno = 0;
+
+                    const uid_t uid{getuid()};
+                    const passwd* const passwd{getpwuid(uid)};
+
+                    if (passwd == nullptr)
                     {
-                        std::cerr << std::format("nsh: cd: error reading pwuid for uid {}: {}\n", uid, std::strerror(errno));
+                        if (errno != 0)
+                        {
+                            std::cerr << std::format("nsh: cd: error reading pwuid for uid {}: {}\n", uid, std::strerror(errno));
+                        }
+                        else
+                        {
+                            std::cerr << std::format("nsh: cd: found no matching pwuid for uid {}\n", uid);
+                        }
+
+                        freeTokens(tokens);
+
+                        lastStatus = EXIT_FAILURE;
+                        continue;
                     }
                     else
                     {
-                        std::cerr << std::format("nsh: cd: found no matching pwuid for uid {}\n", uid);
+                        const fs::path homeDir{passwd->pw_dir};
+                        std::error_code errorCode{};
+
+                        fs::current_path(homeDir, errorCode);
+
+                        if (errorCode.value() != 0)
+                        {
+                            std::cerr << std::format("nsh: cd: error changing directory to {}: {}\n", passwd->pw_dir, errorCode.message());
+                        }
+
+                        freeTokens(tokens);
+
+                        lastStatus = errorCode ? EXIT_FAILURE : EXIT_SUCCESS;
+                        continue;
                     }
-
-                    freeTokens(tokens);
-
-                    lastStatus = EXIT_FAILURE;
-                    continue;
                 }
                 else
                 {
-                    const fs::path homeDir{passwd->pw_dir};
+                    const fs::path homeDir{homeEV};
+
                     std::error_code errorCode{};
 
                     fs::current_path(homeDir, errorCode);
 
                     if (errorCode.value() != 0)
                     {
-                        std::cerr << std::format("nsh: cd: error changing directory to {}: {}\n", passwd->pw_dir, errorCode.message());
+                        std::cerr << std::format("nsh: cd: error changing directory to {}: {}\n", homeEV, errorCode.message());
                     }
 
                     freeTokens(tokens);
@@ -173,7 +196,10 @@ int main(const int argc, char* const argv[])
                 }
             }
 
-            if (lastStatus == EXIT_SHELL_MISUSE) continue;
+            if (lastStatus == EXIT_SHELL_MISUSE)
+            {
+                continue;
+            }
 
             std::error_code errorCode{};
             const fs::path currentPath{fs::current_path(errorCode)};
