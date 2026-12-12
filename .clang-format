@@ -41,6 +41,7 @@ IndentCaseLabels: true
 IndentPPDirectives: None
 IndentWidth: 4
 InsertBraces: true
+InsertNewlineAtEOF: true
 MaxEmptyLinesToKeep: 1
 PointerAlignment: Left
 SortIncludes:

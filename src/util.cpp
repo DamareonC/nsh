@@ -1,7 +1,38 @@
 #include "util.hpp"
+
 #include <cstring>
 
 constexpr int FLAG_MIN_LENGTH{2};
+
+void freeTokens(const std::vector<char*>& tokens)
+{
+    for (const char* const token : tokens)
+    {
+        delete[] token;
+    }
+}
+
+void splitFlags(std::vector<char*>& tokens)
+{
+    for (int i{1}; i < tokens.size(); i++) // i = 0 would be the command to run
+    {
+        const std::string token{tokens[i]};
+
+        if (std::strlen(tokens[i]) > FLAG_MIN_LENGTH && token[0] == '-' && token[1] != '-')
+        {
+            delete[] tokens[i];
+            tokens.erase(tokens.cbegin() + i);
+
+            for (size_t flag{token.size()}; flag > 1; flag--) // flag > 1 since 0 would be the - character
+            {
+                tokens.insert(tokens.cbegin() + i, new char[FLAG_MIN_LENGTH + 1]{});
+
+                tokens[i][0] = '-';
+                tokens[i][1] = token[flag - 1];
+            }
+        }
+    }
+}
 
 void splitInput(const std::string_view input, std::vector<char*>& tokens)
 {
@@ -38,34 +69,4 @@ void trim(std::string& str)
 
     str.erase(str.find_last_not_of(whitespace) + 1); // Remove trailing, done first for efficieny
     str.erase(0, str.find_first_not_of(whitespace)); // Remove leading
-}
-
-void freeTokens(const std::vector<char*>& tokens)
-{
-    for (const char* const token : tokens)
-    {
-        delete[] token;
-    }
-}
-
-void splitFlags(std::vector<char*>& tokens)
-{
-    for (int i{1}; i < tokens.size(); i++) // i = 0 would be the command to run
-    {
-        const std::string token{tokens[i]};
-
-        if (std::strlen(tokens[i]) > FLAG_MIN_LENGTH && token[0] == '-' && token[1] != '-')
-        {
-            delete[] tokens[i];
-            tokens.erase(tokens.cbegin() + i);
-
-            for (size_t flag{token.size()}; flag > 1; flag--) // flag > 1 since 0 would be the - character
-            {
-                tokens.insert(tokens.cbegin() + i, new char[FLAG_MIN_LENGTH + 1]{});
-
-                tokens[i][0] = '-';
-                tokens[i][1] = token[flag - 1];
-            }
-        }
-    }
 }

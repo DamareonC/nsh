@@ -13,6 +13,12 @@ add_executable(${PROJECT_NAME}
     ${CMAKE_SOURCE_DIR}/src/main.cpp
     ${CMAKE_SOURCE_DIR}/src/util.cpp
     ${CMAKE_SOURCE_DIR}/src/util.hpp
+    ${CMAKE_SOURCE_DIR}/src/builtin/builtin.hpp
+    ${CMAKE_SOURCE_DIR}/src/builtin/cd.cpp
+    ${CMAKE_SOURCE_DIR}/src/builtin/exit.cpp
+    ${CMAKE_SOURCE_DIR}/src/builtin/false.cpp
+    ${CMAKE_SOURCE_DIR}/src/builtin/pwd.cpp
+    ${CMAKE_SOURCE_DIR}/src/builtin/true.cpp
 )
 
 install(TARGETS ${PROJECT_NAME} RUNTIME)
