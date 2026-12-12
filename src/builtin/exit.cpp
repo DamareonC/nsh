@@ -17,7 +17,7 @@ void exitBuiltin(const std::vector<char*>& tokens, int& lastStatus)
         const std::string_view arg{tokens[1]};
         const auto [ptr, errorCode]{std::from_chars(arg.data(), arg.data() + arg.size(), status)};
 
-        if (errorCode == std::errc())
+        if (errorCode == std::errc()) // Not using a switch since there is no success value in std::errc
         {
             freeTokens(tokens);
             std::exit(status);

@@ -18,25 +18,32 @@ void pwd(const std::vector<char*>& tokens, int& lastStatus)
         if (std::strcmp(tokens[i], "-L") == 0)
         {
             resolveSymlink = false;
+            continue;
         }
         else if (std::strcmp(tokens[i], "-P") == 0)
         {
             resolveSymlink = true;
+            continue;
+        }
+        else if (tokens[i][0] == '-')
+        {
+            std::cerr << std::format("nsh: pwd: '{}' is not a valid flag\n", tokens[i]);
         }
         else
         {
-            std::cerr << std::format("nsh: pwd: '{}' is not a valid flag\n", tokens[i]);
-            freeTokens(tokens);
-
-            lastStatus = EXIT_SHELL_MISUSE;
-            return;
+            std::cerr << std::format("nsh: pwd: '{}' is an argument, not a flag\n", tokens[i]);
         }
+
+        freeTokens(tokens);
+
+        lastStatus = EXIT_SHELL_MISUSE;
+        return;
     }
 
     std::error_code errorCode{};
     const fs::path currentPath{fs::current_path(errorCode)};
 
-    if (errorCode.value() != 0)
+    if (errorCode.value() != ERROR_CODE_OK)
     {
         std::cerr << std::format("nsh: pwd: error reading current working directory: {}\n", errorCode.message());
     }
@@ -56,13 +63,15 @@ void pwd(const std::vector<char*>& tokens, int& lastStatus)
                 freeTokens(tokens);
 
                 lastStatus = EXIT_SUCCESS;
+                return;
             }
-            else if (errorCode.value() != 0)
+            else if (errorCode.value() != ERROR_CODE_OK)
             {
                 std::cerr << std::format("nsh: pwd: error reading current working directory: {}\n", errorCode.message());
                 freeTokens(tokens);
 
                 lastStatus = EXIT_FAILURE;
+                return;
             }
         }
 

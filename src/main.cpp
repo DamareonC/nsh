@@ -11,13 +11,7 @@
 
 constexpr int INITIAL_TOKENS_CAPACITY{10};
 
-const static std::unordered_map<std::string_view, const std::function<void(const std::vector<char*>&, int&)>> builtins{// Using std::string_view instead of const char* so unordered_map will compare the contents of strings and not the pointers
-                                                                                                                       {"cd", cd},
-                                                                                                                       {"exit", exitBuiltin},
-                                                                                                                       {"false", falseBuiltin},
-                                                                                                                       {"pwd", pwd},
-                                                                                                                       {"true", trueBuiltin}
-};
+const static std::unordered_map<std::string_view, const std::function<void(const std::vector<char*>&, int&)>> builtins{{{"cd", cd}, {"exit", exitBuiltin}, {"false", falseBuiltin}, {"pwd", pwd}, {"true", trueBuiltin}}, 5}; // Using std::string_view instead of const char* so unordered_map will compare the contents of strings and not the pointers
 
 int main(const int argc, char* const argv[])
 {

@@ -19,14 +19,14 @@ void cd(const std::vector<char*>& tokens, int& lastStatus)
 
         if (homeEV == nullptr || homeEV[0] == '\0')
         {
-            errno = 0;
+            errno = ERROR_CODE_OK;
 
             const uid_t uid{getuid()};
             const passwd* const passwd{getpwuid(uid)};
 
             if (passwd == nullptr)
             {
-                if (errno != 0)
+                if (errno != ERROR_CODE_OK)
                 {
                     std::cerr << std::format("nsh: cd: error reading pwuid for uid {}: {}\n", uid, std::strerror(errno));
                 }
@@ -45,7 +45,7 @@ void cd(const std::vector<char*>& tokens, int& lastStatus)
 
                 fs::current_path(homeDir, errorCode);
 
-                if (errorCode.value() != 0)
+                if (errorCode.value() != ERROR_CODE_OK)
                 {
                     std::cerr << std::format("nsh: cd: error changing directory to {}: {}\n", passwd->pw_dir, errorCode.message());
                 }
@@ -60,8 +60,9 @@ void cd(const std::vector<char*>& tokens, int& lastStatus)
             std::error_code errorCode{};
 
             fs::current_path(homeDir, errorCode);
+            setenv("PWD", homeEV, 1);
 
-            if (errorCode.value() != 0)
+            if (errorCode.value() != ERROR_CODE_OK)
             {
                 std::cerr << std::format("nsh: cd: error changing directory to {}: {}\n", homeEV, errorCode.message());
             }
@@ -76,8 +77,9 @@ void cd(const std::vector<char*>& tokens, int& lastStatus)
         std::error_code errorCode{};
 
         fs::current_path(cwd, errorCode);
+        setenv("PWD", cwd.c_str(), 1);
 
-        if (errorCode.value() != 0)
+        if (errorCode.value() != ERROR_CODE_OK)
         {
             std::cerr << std::format("nsh: cd: error changing directory to {}: {}\n", tokens[1], errorCode.message());
         }
