@@ -55,7 +55,7 @@ int main(const int argc, char* const argv[])
         }
         else
         {
-            int status{};
+            int status{0};
             const pid_t cpid{waitpid(pid, &status, 0)};
 
             if (cpid == -1)

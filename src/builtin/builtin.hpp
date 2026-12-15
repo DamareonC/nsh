@@ -1,7 +1,7 @@
 #include <vector>
 
-constexpr inline int ERROR_CODE_OK{};
-constexpr inline int EXIT_SHELL_MISUSE{2};
+constexpr inline int ERROR_CODE_OK{0}; // Value when no error occurs
+constexpr inline int EXIT_SHELL_MISUSE{2}; // Returns when the user inputs invalid arguments to builtins
 
 /**
  * @brief Implementation of builtin `cd`.

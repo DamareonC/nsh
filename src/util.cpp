@@ -14,7 +14,7 @@ void freeTokens(const std::vector<char*>& tokens)
 
 void splitFlags(std::vector<char*>& tokens)
 {
-    for (int i{1}; i < tokens.size(); i++) // i = 0 would be the command to run
+    for (unsigned int i{1}; i < tokens.size(); i++) // i = 0 would be the command to run
     {
         const std::string token{tokens[i]};
 
@@ -36,7 +36,7 @@ void splitFlags(std::vector<char*>& tokens)
 
 void splitInput(const std::string_view input, std::vector<char*>& tokens)
 {
-    size_t start{};
+    size_t start{0};
 
     while (start < input.size())
     {

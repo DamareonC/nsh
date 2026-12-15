@@ -11,9 +11,8 @@ namespace fs = std::filesystem;
 void pwd(const std::vector<char*>& tokens, int& lastStatus)
 {
     bool resolveSymlink{false};
-    lastStatus = EXIT_SUCCESS;
 
-    for (int i = 1; i < tokens.size(); i++)
+    for (unsigned int i = 1; i < tokens.size(); i++)
     {
         if (std::strcmp(tokens[i], "-L") == 0)
         {
