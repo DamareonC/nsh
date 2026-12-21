@@ -6,7 +6,6 @@
 #include <functional>
 #include <iostream>
 
-#include <pwd.h>
 #include <sys/wait.h>
 
 constexpr int INITIAL_TOKENS_CAPACITY{10};
@@ -22,7 +21,7 @@ int main(const int argc, char* const argv[])
         std::string input{};
         std::vector<char*> tokens{};
 
-        std::cout << "nsh> ";
+        std::cout << std::format("[{}] nsh> ", lastStatus);
         std::getline(std::cin, input);
         trim(input);
 

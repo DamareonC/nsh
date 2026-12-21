@@ -23,7 +23,7 @@ void splitFlags(std::vector<char*>& tokens)
             delete[] tokens[i];
             tokens.erase(tokens.cbegin() + i);
 
-            for (size_t flag{token.size()}; flag > 1; flag--) // flag > 1 since 0 would be the - character
+            for (std::string::size_type flag{token.size()}; flag > 1; flag--) // flag > 1 since 0 would be the - character
             {
                 tokens.insert(tokens.cbegin() + i, new char[FLAG_MIN_LENGTH + 1]{});
 
@@ -36,7 +36,7 @@ void splitFlags(std::vector<char*>& tokens)
 
 void splitInput(const std::string_view input, std::vector<char*>& tokens)
 {
-    size_t start{0};
+    std::string_view::size_type start{0};
 
     while (start < input.size())
     {
@@ -47,14 +47,14 @@ void splitInput(const std::string_view input, std::vector<char*>& tokens)
             break;
         }
 
-        size_t end{input.find_first_of(' ', start)};
+        std::string_view::size_type end{input.find_first_of(' ', start)};
 
         if (end == std::string::npos)
         {
             end = input.size();
         }
 
-        const size_t length{end - start};
+        const std::string_view::size_type length{end - start};
 
         tokens.emplace_back(new char[length + 1]{});
         input.copy(tokens.back(), length, start);

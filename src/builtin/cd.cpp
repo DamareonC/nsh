@@ -91,29 +91,10 @@ void cd(const std::vector<char*>& tokens, int& lastStatus)
 
         if (homeEV == nullptr || homeEV[0] == '\0')
         {
-            errno = ERROR_CODE_OK;
+            std::cerr << "nsh: cd: environment variable HOME not set\n";
+            freeTokens(tokens);
 
-            const uid_t uid{getuid()};
-            const passwd* const passwd{getpwuid(uid)};
-
-            if (passwd == nullptr)
-            {
-                if (errno != ERROR_CODE_OK)
-                {
-                    std::cerr << std::format("nsh: cd: error reading pwuid for uid {}: {}\n", uid, std::strerror(errno));
-                }
-                else
-                {
-                    std::cerr << std::format("nsh: cd: found no matching pwuid for uid {}\n", uid);
-                }
-
-                freeTokens(tokens);
-                lastStatus = EXIT_FAILURE;
-            }
-            else
-            {
-                setCurrentDir(tokens, lastStatus, passwd->pw_dir, resolveSymlink);
-            }
+            lastStatus = EXIT_FAILURE;
         }
         else
         {
